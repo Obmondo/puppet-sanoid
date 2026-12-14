@@ -11,6 +11,7 @@ define sanoid::syncoid::job (
 ) {
 
   $job_name = $title
+  $unit_id = regsubst($job_name, '/', '_', 'G')
   $_ensure = stdlib::ensure($enabled)
   $_source = "${user}@${source}:${job_name}"
   $default_options = $sanoid::syncoid::default_options
@@ -29,7 +30,7 @@ define sanoid::syncoid::job (
   $args = sanoid::build_syncoid_args($merged_options)
 
   # Create configuration file for this job
-  file { "/etc/syncoid/replication-${job_name}.conf":
+  file { "/etc/syncoid/replication-${unit_id}.conf":
     ensure  => $_ensure,
     content => epp('sanoid/syncoid-job.conf.epp', {
       'source'      => $_source,
@@ -42,10 +43,10 @@ define sanoid::syncoid::job (
     require => File['/etc/syncoid'],
   }
 
-  systemd::timer { "syncoid-replication-${job_name}.timer":
+  systemd::timer { "syncoid-replication-${unit_id}.timer":
     ensure        => $_ensure,
     timer_content => epp('sanoid/syncoid-replication.timer.epp', {
-      'job_name'    => $job_name,
+      'job_name'    => $unit_id,
       'on_calendar' => "*-*-* *:0/${_minutes}:00",
     }),
     active        => $enabled,
